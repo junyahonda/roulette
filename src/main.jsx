@@ -13,13 +13,15 @@ const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeS
 const initial = { balance: STARTING_BALANCE, spins: [] }
 const arc = 360 / WHEEL.length
 
-function loadGame() {
+function loadGame(fallback = initial) {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
     if (Number.isSafeInteger(saved?.balance) && saved.balance >= 0 && Array.isArray(saved.spins)) {
       return saved
     }
-  } catch {}
+  } catch {
+    return fallback
+  }
   return initial
 }
 
@@ -131,9 +133,21 @@ function App() {
   const amounts = bets.reduce((totals, { id, amount }) => ({ ...totals, [id]: (totals[id] ?? 0) + amount }), {})
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(game)) } catch {}
-  }, [game])
+    function syncGame(event) {
+      if (event.storageArea !== localStorage || (event.key !== STORAGE_KEY && event.key !== null)) return
+      const saved = loadGame()
+      setGame(saved)
+      setBets(current => current.reduce((sum, bet) => sum + bet.amount, 0) <= saved.balance ? current : [])
+    }
+    window.addEventListener('storage', syncGame)
+    return () => window.removeEventListener('storage', syncGame)
+  }, [])
   useEffect(() => () => clearTimeout(timer.current), [])
+
+  function saveGame(next) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)) } catch {}
+    setGame(next)
+  }
 
   function addBet(id) {
     if (spinning) return
@@ -149,8 +163,15 @@ function App() {
     setSpinning(true)
     setRotation(value => Math.ceil(value / 360) * 360 + 1440 - WHEEL.indexOf(number) * arc)
     timer.current = setTimeout(() => {
-      setGame(current => ({ balance: current.balance + net, spins: [...current.spins, next] }))
-      setResult(next)
+      const current = loadGame(game)
+      if (current.balance >= stake) {
+        saveGame({ balance: current.balance + net, spins: [...current.spins, next] })
+        setResult(next)
+      } else {
+        setGame(current)
+        const previousPocket = WHEEL.indexOf(result?.number ?? 0) * arc
+        setRotation(value => Math.round((value + previousPocket) / 360) * 360 - previousPocket)
+      }
       setBets([])
       setSpinning(false)
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1050)
@@ -159,12 +180,12 @@ function App() {
   function resetBalance() {
     if (spinning) return
     setBets([])
-    setGame(current => ({ ...current, balance: STARTING_BALANCE }))
+    saveGame({ ...loadGame(game), balance: STARTING_BALANCE })
   }
 
   function clearHistory() {
     if (!confirm('Clear all recorded spins? Your chip balance won’t change.')) return
-    setGame(current => ({ ...current, spins: [] }))
+    saveGame({ ...loadGame(game), spins: [] })
     setResult(undefined)
     setRotation(0)
   }
