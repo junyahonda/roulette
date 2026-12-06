@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   colorOf, COLUMNS, DOZENS, drawNumber, NUMBERS, OUTSIDE, settle, spinDate, STARTING_BALANCE, STRAIGHTS, summarize, WHEEL,
 } from './roulette.mjs'
+import { revealWheel } from './wheel-scroll.mjs'
 import './style.css'
 
 const STORAGE_KEY = 'joomya-roulette-v1'
@@ -153,6 +154,9 @@ function App() {
     return () => window.removeEventListener('storage', syncGame)
   }, [])
   useEffect(() => () => clearTimeout(timer.current), [])
+  useLayoutEffect(() => {
+    if (spinning && stage.current) revealWheel(stage.current, window)
+  }, [spinning])
   useEffect(() => {
     const syncView = () => setView(currentView())
     window.addEventListener('popstate', syncView)
@@ -177,10 +181,6 @@ function App() {
   function spin() {
     if (spinning || !stake) return
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const { top, bottom } = stage.current.getBoundingClientRect()
-    if (top < 0 || bottom > window.innerHeight) {
-      stage.current.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
-    }
     const number = drawNumber()
     const { net } = settle(bets, number)
     const next = { number, net, at: Date.now() }
