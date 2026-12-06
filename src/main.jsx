@@ -105,13 +105,15 @@ function History({ spins, onClear }) {
     </div>
     <p className="hint">Every spin is independent. Past results don’t change the next spin’s odds.</p>
     <h3>Past spins</h3>
-    {spins.length ? <ol className="past-spins">
-      {[...spins].reverse().map((spin, index) => <li key={spins.length - index}>
-        <Pocket number={spin.number} />
-        <span><strong>{colorOf(spin.number)}</strong><small><time dateTime={new Date(spin.at).toISOString()}>{dateTime.format(spin.at)}</time></small></span>
-        <span className={`net ${spin.net > 0 ? 'up' : spin.net < 0 ? 'down' : ''}`}>{signed(spin.net)} chips</span>
-      </li>)}
-    </ol> : <p className="empty">No spins yet. Play a round to start your history.</p>}
+    {spins.length ? <div className="past-spins-scroll" role="region" aria-label="Past spins" tabIndex={0}>
+      <ol className="past-spins">
+        {[...spins].reverse().map((spin, index) => <li key={spins.length - index}>
+          <Pocket number={spin.number} />
+          <span><strong>{colorOf(spin.number)}</strong><small><time dateTime={new Date(spin.at).toISOString()}>{dateTime.format(spin.at)}</time></small></span>
+          <span className={`net ${spin.net > 0 ? 'up' : spin.net < 0 ? 'down' : ''}`}>{signed(spin.net)} chips</span>
+        </li>)}
+      </ol>
+    </div> : <p className="empty">No spins yet. Play a round to start your history.</p>}
     <h3>Pocket frequency</h3>
     <dl className="frequency">
       {NUMBERS.map(n => <div key={n}><dt><Pocket number={n} /></dt><dd>{format(frequency[n])}</dd></div>)}

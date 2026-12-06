@@ -22,7 +22,7 @@ button {
   touch-action: manipulation;
 }
 button:disabled { cursor: default; }
-button:focus-visible, summary:focus-visible { outline: 2px solid #fff2c5; outline-offset: 2px; z-index: 1; }
+button:focus-visible, summary:focus-visible, .past-spins-scroll:focus-visible { outline: 2px solid #fff2c5; outline-offset: 2px; z-index: 1; }
 h1, h2, h3, p { margin: 0; }
 
 .masthead, main { width: min(calc(100% - 24px), 720px); margin-inline: auto; }
@@ -223,7 +223,8 @@ nav button:disabled, .quiet:disabled { opacity: .5; }
   font-weight: 850;
   color: #fff6df;
 }
-.past-spins { list-style: none; display: grid; gap: 5px; margin: 0; padding: 0; max-height: 276px; overflow: auto; }
+.past-spins-scroll { max-height: 276px; overflow: auto; }
+.past-spins { list-style: none; display: grid; gap: 5px; margin: 0; padding: 0; }
 .past-spins li {
   display: grid;
   grid-template-columns: 28px 1fr auto;
