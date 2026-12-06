@@ -6,6 +6,8 @@ Start with 1,000 chips. Select a denomination, then tap numbered or group bets a
 
 The browser stores your balance and completed spins locally. **History** shows the result and net chips for each spin, color and parity counts, and frequencies for every number. Clearing history does not touch your balance; resetting your balance does not erase your history. Every spin is independent.
 
+After the site has finished caching on its first online visit, it can be reloaded and played offline in browsers that support service workers.
+
 ## Development
 
 Requires Node 22 or later.

@@ -9,9 +9,11 @@ const STORAGE_KEY = 'joomya-roulette-v1'
 const CHIPS = [1, 5, 10, 25, 100]
 const format = new Intl.NumberFormat('en').format
 const signed = amount => amount > 0 ? `+${format(amount)}` : format(amount)
+const chipUnit = amount => Math.abs(amount) === 1 ? 'chip' : 'chips'
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const initial = { balance: STARTING_BALANCE, spins: [] }
 const arc = 360 / WHEEL.length
+const currentView = () => window.location.hash === '#history' ? 'history' : 'table'
 
 function loadGame(fallback = initial) {
   try {
@@ -51,7 +53,7 @@ function BetButton({ bet, label = bet.label, caption = bet.label, style, classNa
     className={`bet ${className}${amount ? ' staked' : ''}`}
     style={style}
     disabled={disabled}
-    aria-label={`Bet on ${label}${amount ? `, ${amount} chips wagered` : ''}`}
+    aria-label={`Bet on ${label}${amount ? `, ${amount} ${chipUnit(amount)} wagered` : ''}`}
     onClick={() => onBet(bet.id)}
   >
     <span>{caption}</span>
@@ -110,7 +112,7 @@ function History({ spins, onClear }) {
         {[...spins].reverse().map((spin, index) => <li key={spins.length - index}>
           <Pocket number={spin.number} />
           <span><strong>{colorOf(spin.number)}</strong><small><time dateTime={new Date(spin.at).toISOString()}>{dateTime.format(spin.at)}</time></small></span>
-          <span className={`net ${spin.net > 0 ? 'up' : spin.net < 0 ? 'down' : ''}`}>{signed(spin.net)} chips</span>
+          <span className={`net ${spin.net > 0 ? 'up' : spin.net < 0 ? 'down' : ''}`}>{signed(spin.net)} {chipUnit(spin.net)}</span>
         </li>)}
       </ol>
     </div> : <p className="empty">No spins yet. Play a round to start your history.</p>}
@@ -123,7 +125,7 @@ function History({ spins, onClear }) {
 
 function App() {
   const [game, setGame] = useState(loadGame)
-  const [view, setView] = useState('table')
+  const [view, setView] = useState(currentView)
   const [chip, setChip] = useState(10)
   const [bets, setBets] = useState([])
   const [result, setResult] = useState(() => game.spins.at(-1))
@@ -145,6 +147,15 @@ function App() {
     return () => window.removeEventListener('storage', syncGame)
   }, [])
   useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    const syncView = () => setView(currentView())
+    window.addEventListener('popstate', syncView)
+    window.addEventListener('hashchange', syncView)
+    return () => {
+      window.removeEventListener('popstate', syncView)
+      window.removeEventListener('hashchange', syncView)
+    }
+  }, [])
 
   function saveGame(next) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)) } catch {}
@@ -193,6 +204,10 @@ function App() {
   }
 
   function navigate(next) {
+    if (next === view) return
+    const url = new URL(window.location.href)
+    url.hash = next === 'history' ? 'history' : ''
+    window.history.pushState(null, '', url)
     setView(next)
     window.scrollTo({ top: 0 })
   }
@@ -217,7 +232,7 @@ function App() {
               {spinning ? <h2>Wheel spinning…</h2> : result ? <>
                 <div className="outcome"><Pocket number={result.number} /><h2>{colorOf(result.number)}</h2></div>
                 <p className={`result-net ${result.net > 0 ? 'up' : result.net < 0 ? 'down' : ''}`}>
-                  {result.net === 0 ? 'Break even' : `${signed(result.net)} chips`}
+                  {result.net === 0 ? 'Break even' : `${signed(result.net)} ${chipUnit(result.net)}`}
                 </p>
               </> : <>
                 <h2>Place your bets</h2>
@@ -230,7 +245,7 @@ function App() {
         <section className="panel table" aria-labelledby="table-title">
           <div className="section-head">
             <div><p className="kicker">BETTING TABLE</p><h2 id="table-title">Your bets</h2></div>
-            <div className="bank"><small>AVAILABLE</small><strong>{format(available)} <span>chips</span></strong></div>
+            <div className="bank"><small>AVAILABLE</small><strong>{format(available)} <span>{chipUnit(available)}</span></strong></div>
           </div>
           <div className="chip-tray" aria-label="Chip value" role="group">
             {CHIPS.map(value => <button key={value} className={`chip chip-${value}`} aria-label={`${value} ${value === 1 ? 'chip' : 'chips'}`}
@@ -259,3 +274,7 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App />)
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
+}
