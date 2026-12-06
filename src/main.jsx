@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  colorOf, COLUMNS, DOZENS, drawNumber, NUMBERS, OUTSIDE, settle, STARTING_BALANCE, STRAIGHTS, summarize, WHEEL,
+  colorOf, COLUMNS, DOZENS, drawNumber, NUMBERS, OUTSIDE, settle, spinDate, STARTING_BALANCE, STRAIGHTS, summarize, WHEEL,
 } from './roulette.mjs'
 import './style.css'
 
@@ -83,6 +83,11 @@ function BettingTable({ amounts, disabled, onBet }) {
   </div>
 }
 
+function SpinTime({ timestamp }) {
+  const date = spinDate(timestamp)
+  return <small>{date ? <time dateTime={date.toISOString()}>{dateTime.format(date)}</time> : 'Time unavailable'}</small>
+}
+
 function History({ spins, onClear }) {
   const { frequency, colors, parity, hot, cold } = summarize(spins)
   const stats = [['red', 'Red', colors.red], ['black', 'Black', colors.black], ['green', 'Green', colors.green],
@@ -111,7 +116,7 @@ function History({ spins, onClear }) {
       <ol className="past-spins">
         {[...spins].reverse().map((spin, index) => <li key={spins.length - index}>
           <Pocket number={spin.number} />
-          <span><strong>{colorOf(spin.number)}</strong><small><time dateTime={new Date(spin.at).toISOString()}>{dateTime.format(spin.at)}</time></small></span>
+          <span><strong>{colorOf(spin.number)}</strong><SpinTime timestamp={spin.at} /></span>
           <span className={`net ${spin.net > 0 ? 'up' : spin.net < 0 ? 'down' : ''}`}>{signed(spin.net)} {chipUnit(spin.net)}</span>
         </li>)}
       </ol>
@@ -132,6 +137,7 @@ function App() {
   const [rotation, setRotation] = useState(() => -(WHEEL.indexOf(result?.number ?? 0) * arc))
   const [spinning, setSpinning] = useState(false)
   const timer = useRef()
+  const stage = useRef(null)
   const stake = bets.reduce((sum, bet) => sum + bet.amount, 0)
   const available = game.balance - stake
   const amounts = bets.reduce((totals, { id, amount }) => ({ ...totals, [id]: (totals[id] ?? 0) + amount }), {})
@@ -170,6 +176,11 @@ function App() {
 
   function spin() {
     if (spinning || !stake) return
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const { top, bottom } = stage.current.getBoundingClientRect()
+    if (top < 0 || bottom > window.innerHeight) {
+      stage.current.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
+    }
     const number = drawNumber()
     const { net } = settle(bets, number)
     const next = { number, net, at: Date.now() }
@@ -187,11 +198,12 @@ function App() {
       }
       setBets([])
       setSpinning(false)
-    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1050)
+    }, reducedMotion ? 0 : 1050)
   }
 
   function resetBalance() {
     if (spinning) return
+    if (!confirm(`Reset your balance to ${format(STARTING_BALANCE)} chips? Unspun bets will be cleared, but your spin history will be kept.`)) return
     setBets([])
     saveGame({ ...loadGame(game), balance: STARTING_BALANCE })
   }
@@ -224,7 +236,7 @@ function App() {
     </header>
     <main>
       {view === 'table' ? <>
-        <section className="panel stage" aria-label="Roulette wheel">
+        <section className="panel stage" aria-label="Roulette wheel" ref={stage}>
           <Wheel rotation={rotation} />
           <div className="stage-copy">
             <p className="kicker">EUROPEAN · SINGLE ZERO</p>

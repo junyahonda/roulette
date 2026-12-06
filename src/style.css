@@ -177,7 +177,13 @@ nav button:disabled, .quiet:disabled { opacity: .5; }
   color: #281d12;
   font-weight: 850;
 }
-.spin:disabled { background: #bdac7e; border-color: #bdac7e; }
+.spin:disabled {
+  background: #424b47;
+  border-color: #68736e;
+  color: #e5eae7;
+  cursor: not-allowed;
+  opacity: .8;
+}
 
 .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
 .table-footer p, .rules, .hint, .empty { font-size: .75rem; color: var(--muted); }

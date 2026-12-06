@@ -7,6 +7,12 @@ export function colorOf(number) {
   return number === 0 ? 'green' : red.has(number) ? 'red' : 'black'
 }
 
+export function spinDate(timestamp) {
+  if (typeof timestamp !== 'number') return null
+  const date = new Date(timestamp)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
 const range = (start, end) => NUMBERS.slice(start, end + 1)
 const bet = (id, label, numbers, odds) => ({ id, label, numbers, odds })
 export const STRAIGHTS = NUMBERS.map(number => bet(`number-${number}`, String(number), [number], 35))

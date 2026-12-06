@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { colorOf, drawNumber, NUMBERS, settle, summarize, WHEEL } from './roulette.mjs'
+import { colorOf, drawNumber, NUMBERS, settle, spinDate, summarize, WHEEL } from './roulette.mjs'
 
 test('the European wheel has one of each number and 18 pockets per nonzero color', () => {
   assert.deepEqual([...WHEEL].sort((a, b) => a - b), NUMBERS)
@@ -34,4 +34,13 @@ test('history tallies all 37 pockets with zero excluded from parity', () => {
   assert.equal(stats.frequency.length, 37)
   assert.equal(stats.frequency[0], 1)
   assert.deepEqual(summarize([]).cold, [])
+})
+
+test('recorded spins may have a missing or invalid timestamp', () => {
+  assert.equal(spinDate({ number: 5, net: 0 }.at), null)
+  for (const invalid of [null, '', 'not a date', Infinity, 9e15]) {
+    assert.equal(spinDate(invalid), null)
+  }
+  assert.equal(spinDate(0).toISOString(), '1970-01-01T00:00:00.000Z')
+  assert.equal(spinDate(1740000000000).getTime(), 1740000000000)
 })
