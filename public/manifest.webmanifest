@@ -1,0 +1,12 @@
+{
+  "name": "Joomya’s Roulette",
+  "short_name": "Roulette",
+  "description": "European roulette with play money only",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101c17",
+  "theme_color": "#101c17",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
